@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AlameeereLive">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>AlameeereLive Player</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+:root{--red:#e50914;--bg:#090909;--panel:#171717;--muted:#aaa;--line:#292929}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+header{height:64px;padding:0 max(16px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#090909f2;z-index:10}
+.logo{font-weight:900;font-size:21px;letter-spacing:.2px}.logo b{color:var(--red)}.tag{font-size:11px;color:#aaa;border:1px solid #444;border-radius:20px;padding:4px 9px;margin-right:8px}
+.wrap{max-width:1180px;margin:auto;padding:18px 16px 60px}
+.search{display:flex;gap:8px;margin:8px 0 18px}.search input{flex:1;min-width:0;background:#1b1b1b;color:white;border:1px solid #333;border-radius:10px;padding:13px}.btn{border:0;border-radius:9px;background:var(--red);color:#fff;padding:11px 16px;font-weight:700}.btn.secondary{background:#292929}.btn:disabled{opacity:.45}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px}
+.playerbox{background:#000;border:1px solid #292929;border-radius:14px;overflow:hidden}
+.playerhead{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#151515;gap:10px}.playerhead strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.screen{position:relative;width:100%;aspect-ratio:16/9;background:#000;display:grid;place-items:center}
+iframe{width:100%;height:100%;border:0;background:#000}.empty{text-align:center;color:#999;padding:20px}.empty .big{font-size:46px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:#121212}
+.toolbar button,.toolbar select{background:#242424;color:#fff;border:1px solid #383838;border-radius:8px;padding:9px 12px}
+.note{font-size:12px;color:#aaa;line-height:1.7;padding:0 14px 12px;background:#121212}
+.side,.section{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px}
+.poster{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#222}
+h2{font-size:18px;margin:10px 0}.muted{color:var(--muted);font-size:13px;line-height:1.7}
+.meta{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.chip{font-size:12px;color:#ddd;background:#292929;padding:5px 9px;border-radius:20px}
+.section{margin-top:18px}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+select,input{max-width:100%}.seasonrow{display:flex;gap:8px;flex-wrap:wrap}
+.episodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px}
+.episode{display:flex;gap:10px;text-align:right;background:#222;border:1px solid #333;color:#fff;padding:9px;border-radius:9px;min-width:0}
+.episode.active{border-color:var(--red);background:#351316}.epnum{color:var(--red);font-weight:800}.episode small{display:block;color:#aaa;margin-top:4px}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px}
+.card{background:#1b1b1b;border:1px solid #303030;border-radius:10px;overflow:hidden;text-align:right;color:#fff;padding:0}
+.card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#292929}.card span{display:block;padding:8px;font-size:13px}
+.status{color:#ffb7b7;font-size:13px;min-height:20px;margin:8px 0}
+footer{text-align:center;color:#777;font-size:12px;margin:28px 0}
+.hidden{display:none!important}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start}.poster{aspect-ratio:2/3}.side h2{margin-top:0}}
+@media(max-width:480px){header{height:58px}.logo{font-size:18px}.wrap{padding:12px 10px 40px}.playerhead{padding:10px}.toolbar button,.toolbar select{flex:1}.episodes{grid-template-columns:1fr}.side{grid-template-columns:90px 1fr}}
+</style>
+</head>
+<body>
+<header><div class="logo">Alameeere<b>Live</b><span class="tag">PLAYER</span></div><button class="btn secondary" id="installBtn" hidden>تثبيت التطبيق</button></header>
+<main class="wrap">
+  <div class="search"><input id="searchInput" placeholder="ابحث عن فيلم أو مسلسل..." autocomplete="off"><button class="btn" id="searchBtn">بحث</button></div>
+  <div id="status" class="status" role="status"></div>
+  <div id="results" class="results"></div>
+  <div class="layout" style="margin-top:16px">
+    <section>
+      <div class="playerbox">
+        <div class="playerhead"><strong id="playingTitle">اختر مسلسلاً أو فيلماً للبدء</strong><span class="chip" id="playBadge">PLAYER</span></div>
+        <div class="screen" id="screen"><div class="empty"><div class="big">▶</div>اختر عنواناً ثم الحلقة أو الفيلم</div></div>
+        <div class="toolbar">
+          <select id="sourceSelect" aria-label="مصدر التشغيل"><option value="vidsrc">VidSrc</option><option value="vidsrcxyz">VidSrc XYZ</option><option value="twoembed">2Embed</option><option value="autoembed">AutoEmbed</option><option value="embedsu">Embed.su</option><option value="vidlink">VidLink</option><option value="multiembed">MultiEmbed</option></select>
+          <select id="qualitySelect" aria-label="الجودة"><option>تلقائي (حسب المصدر)</option><option>144p</option><option>240p</option><option>360p</option><option>480p</option><option>720p</option><option>1080p</option><option>4K</option></select>
+          <button id="fullscreenBtn">ملء الشاشة</button>
+          <button id="nextBtn">الحلقة التالية ⏭</button>
+        </div>
+        <div class="note">الجودة الفعلية والتحكم بها يعتمدان على مصدر التشغيل الخارجي. اختيار جودة هنا لا يغيّر جودة iframe إذا كان المصدر لا يوفّر واجهة تحكم بذلك.</div>
+      </div>
+      <section class="section" id="episodesSection">
+        <div class="sectionhead"><h2>المواسم والحلقات</h2><select id="seasonSelect" disabled><option>اختر مسلسلاً</option></select></div>
+        <div id="episodes" class="episodes muted">ستظهر الحلقات هنا بعد اختيار مسلسل.</div>
+      </section>
+    </section>
+    <aside class="side">
+      <img class="poster" id="poster" alt="صورة العمل" src="">
+      <div><h2 id="title">AlameeereLive</h2><div class="muted" id="overview">ابحث عن فيلم أو مسلسل باستخدام TMDB.</div><div class="meta" id="metadata"></div></div>
+    </aside>
+  </div>
+</main>
+<footer>AlameeereLive Player · واجهة تجريبية مستقلة · TMDB</footer>
+<script>
+const TMDB_KEY = "2dca580c2a14b55200e784d157207b4d";
+const API = "https://api.themoviedb.org/3";
+const IMG = "https://image.tmdb.org/t/p/";
+const $ = id => document.getElementById(id);
+let current = null, currentSeason = 1, episodes = [], deferredPrompt = null;
+
+function setStatus(msg, error=false){$("status").textContent=msg||"";$("status").style.color=error?"#ff8f8f":"#aaa"}
+async function api(path){
+  const r=await fetch(API+path+(path.includes("?")?"&":"?")+"api_key="+encodeURIComponent(TMDB_KEY)+"&language=ar");
+  if(!r.ok) throw new Error("تعذر جلب البيانات من TMDB ("+r.status+")");
+  return r.json();
+}
+function escapeHTML(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function search(){
+  const q=$("searchInput").value.trim(); if(!q)return;
+  setStatus("جارٍ البحث...");
+  $("results").innerHTML="";
+  try{
+    const data=await api("/search/multi?query="+encodeURIComponent(q)+"&include_adult=false");
+    const items=(data.results||[]).filter(x=>["tv","movie"].includes(x.media_type)&&x.poster_path);
+    $("results").innerHTML=items.map(x=>`<button class="card" data-id="${x.id}" data-type="${x.media_type}"><img loading="lazy" src="${IMG}w342${x.poster_path}" alt=""><span>${escapeHTML(x.name||x.title||"بدون عنوان")}<br><small>${x.media_type==="tv"?"مسلسل":"فيلم"}</small></span></button>`).join("");
+    if(!items.length)setStatus("لم يتم العثور على نتائج.");
+    else setStatus("اختر العمل لعرض التفاصيل.");
+    $("results").querySelectorAll(".card").forEach(b=>b.addEventListener("click",()=>loadTitle(+b.dataset.id,b.dataset.type)));
+  }catch(e){setStatus(e.message,true)}
+}
+async function loadTitle(id,type){
+  setStatus("جارٍ تحميل التفاصيل...");
+  try{
+    current=await api(`/${type}/${id}?append_to_response=external_ids`);
+    current.mediaType=type;
+    $("title").textContent=current.name||current.title||"";
+    $("playingTitle").textContent=$("title").textContent;
+    $("overview").textContent=current.overview||"لا يوجد وصف متاح.";
+    $("poster").src=current.backdrop_path?IMG+"w780"+current.backdrop_path:(current.poster_path?IMG+"w500"+current.poster_path:"");
+    $("metadata").innerHTML=`<span class="chip">${type==="tv"?"مسلسل":"فيلم"}</span>${current.first_air_date||current.release_date?`<span class="chip">${(current.first_air_date||current.release_date).slice(0,4)}</span>`:""}${current.vote_average?`<span class="chip">★ ${current.vote_average.toFixed(1)}</span>`:""}`;
+    $("episodesSection").classList.toggle("hidden",type!=="tv");
+    if(type==="tv"){
+      const seasons=(current.seasons||[]).filter(s=>s.season_number>=0);
+      $("seasonSelect").disabled=false;
+      $("seasonSelect").innerHTML=seasons.map(s=>`<option value="${s.season_number}">${escapeHTML(s.name||("الموسم "+s.season_number))}</option>`).join("");
+      $("seasonSelect").onchange=()=>loadSeason(+ $("seasonSelect").value);
+      const first=seasons.find(s=>s.season_number>0)||seasons[0];
+      if(first){$("seasonSelect").value=first.season_number;await loadSeason(first.season_number)}
+      else $("episodes").textContent="لا توجد مواسم متاحة.";
+    }else{
+      $("episodes").textContent="فيلم";
+      playCurrent();
+    }
+    setStatus("");
+  }catch(e){setStatus(e.message,true)}
+}
+async function loadSeason(n){
+  if(!current||current.mediaType!=="tv")return;
+  currentSeason=n;$("episodes").textContent="جارٍ تحميل الحلقات...";
+  try{
+    const d=await api(`/tv/${current.id}/season/${n}`);
+    episodes=d.episodes||[];
+    $("episodes").innerHTML=episodes.map((ep,i)=>`<button class="episode" data-index="${i}"><span class="epnum">${String(ep.episode_number).padStart(2,"0")}</span><span><b>${escapeHTML(ep.name||"حلقة")}</b><small>${ep.runtime?ep.runtime+" دقيقة · ":""}${escapeHTML(ep.overview||"") .slice(0,75)}</small></span></button>`).join("");
+    $("episodes").querySelectorAll(".episode").forEach(b=>b.addEventListener("click",()=>playEpisode(+b.dataset.index)));
+    const last=JSON.parse(localStorage.getItem("alameeere-progress")||"{}");
+    const saved=last[`${current.id}-${n}`];
+    if(saved!==undefined&&episodes[saved]) playEpisode(saved);
+  }catch(e){$("episodes").textContent=e.message;setStatus(e.message,true)}
+}
+function sourceURL(){
+  if(!current)return "";
+  const id=current.id,s=currentSeason,e=(window.activeEpisode?.episode_number||1);
+  const type=current.mediaType;
+  const map={
+    vidsrc:type==="tv"?`https://vidsrc.to/embed/tv/${id}/${s}/${e}`:`https://vidsrc.to/embed/movie/${id}`,
+    vidsrcxyz:type==="tv"?`https://vidsrc.xyz/embed/tv/${id}/${s}/${e}`:`https://vidsrc.xyz/embed/movie/${id}`,
+    twoembed:type==="tv"?`https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`:`https://www.2embed.cc/embed/${id}`,
+    autoembed:type==="tv"?`https://autoembed.co/tv/tmdb/${id}/${s}/${e}`:`https://autoembed.co/movie/tmdb/${id}`,
+    embedsu:type==="tv"?`https://embed.su/embed/tv/${id}/${s}/${e}`:`https://embed.su/embed/movie/${id}`,
+    vidlink:type==="tv"?`https://vidlink.pro/tv/${id}/${s}/${e}`:`https://vidlink.pro/movie/${id}`,
+    multiembed:type==="tv"?`https://multiembed.mov/?video_id=${id}&tmdb=1&s=${s}&e=${e}`:`https://multiembed.mov/?video_id=${id}&tmdb=1`
+  };
+  return map[$("sourceSelect").value]||"";
+}
+function playCurrent(){
+  if(!current)return;
+  const url=sourceURL();
+  $("screen").innerHTML=`<iframe src="${url}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="origin" title="مشغل الفيديو"></iframe>`;
+  $("playingTitle").textContent=current.name||current.title||"";
+}
+function playEpisode(index){
+  const ep=episodes[index];if(!ep)return;
+  window.activeEpisode=ep;
+  $("episodes").querySelectorAll(".episode").forEach((b,i)=>b.classList.toggle("active",i===index));
+  $("playingTitle").textContent=`${current.name} · ${ep.name||"الحلقة "+ep.episode_number}`;
+  localStorage.setItem("alameeere-progress",JSON.stringify({...JSON.parse(localStorage.getItem("alameeere-progress")||"{}"),[`${current.id}-${currentSeason}`]:index}));
+  playCurrent();
+}
+$("sourceSelect").addEventListener("change",()=>{if(current)playCurrent()});
+$("searchBtn").addEventListener("click",search);
+$("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")search()});
+$("nextBtn").addEventListener("click",()=>{
+  if(!current||current.mediaType!=="tv")return;
+  const idx=episodes.findIndex(e=>e.id===window.activeEpisode?.id);
+  if(idx>=0&&idx<episodes.length-1)playEpisode(idx+1);
+  else setStatus("هذه آخر حلقة في الموسم.");
+});
+$("fullscreenBtn").addEventListener("click",async()=>{
+  const el=$("screen");
+  try{if(!document.fullscreenElement)await el.requestFullscreen();else await document.exitFullscreen()}catch(e){setStatus("ملء الشاشة غير مدعوم في هذا المتصفح.",true)}
+});
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;$("installBtn").hidden=false});
+$("installBtn").addEventListener("click",async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$("installBtn").hidden=true});
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+// Example deep-link: ?tv=1668 loads the series ID supplied for initial testing.
+const params=new URLSearchParams(location.search);
+if(params.has("tv"))loadTitle(Number(params.get("tv")),"tv");
+</script>
+</body>
+</html>

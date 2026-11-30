@@ -1,0 +1,14 @@
+{
+  "name": "AlameeereLive Player",
+  "short_name": "AlameeereLive",
+  "description": "مشغل أفلام ومسلسلات بواجهة عربية",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090909",
+  "theme_color": "#090909",
+  "icons": [
+    {"src":"icons/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
