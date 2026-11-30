@@ -62,7 +62,7 @@ footer{text-align:center;color:#777;font-size:12px;margin:28px 0}
           <button id="fullscreenBtn">ملء الشاشة</button>
           <button id="nextBtn">الحلقة التالية ⏭</button>
         </div>
-        <div class="note">الجودة الفعلية والتحكم بها يعتمدان على مصدر التشغيل الخارجي. اختيار جودة هنا لا يغيّر جودة iframe إذا كان المصدر لا يوفّر واجهة تحكم بذلك.</div>
+        <div class="note">قد تظهر إعلانات داخل مصدر التشغيل الخارجي. تم تقييد النوافذ المنبثقة ومحاولات الانتقال خارج المشغل قدر الإمكان، وقد يؤدي ذلك إلى عدم عمل بعض المصادر. لا يمكن إزالة الإعلانات المضمنة داخل خوادم المصدر من صفحة الموقع. الجودة الفعلية والتحكم بها يعتمدان على مصدر التشغيل الخارجي. اختيار جودة هنا لا يغيّر جودة iframe إذا كان المصدر لا يوفّر واجهة تحكم بذلك.</div>
       </div>
       <section class="section" id="episodesSection">
         <div class="sectionhead"><h2>المواسم والحلقات</h2><select id="seasonSelect" disabled><option>اختر مسلسلاً</option></select></div>
@@ -160,7 +160,7 @@ function sourceURL(){
 function playCurrent(){
   if(!current)return;
   const url=sourceURL();
-  $("screen").innerHTML=`<iframe src="${url}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="origin" title="مشغل الفيديو"></iframe>`;
+  $("screen").innerHTML=`<iframe src="${url}" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-pointer-lock" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="no-referrer" title="مشغل الفيديو"></iframe>`;
   $("playingTitle").textContent=current.name||current.title||"";
 }
 function playEpisode(index){
